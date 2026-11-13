@@ -45,6 +45,7 @@ export function CinematicScrollOverlay({
   loadProgress,
 }: CinematicScrollOverlayProps) {
   const [isDirectoryOpen, setIsDirectoryOpen] = useState(false);
+  const [isDebugOpen, setIsDebugOpen] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
 
   const { progress, stageIndex, stageName, stageSubtitle } = cameraState;
@@ -206,10 +207,10 @@ export function CinematicScrollOverlay({
             </motion.div>
           )}
 
-          {/* FIRST PROGRAM SHOWCASE: REVEALED ONLY UPON FRONT ARRIVAL (STEPS B, C, D, E) */}
+          {/* ALL 16 PROGRAM SHOWCASES: REVEALED DYNAMICALLY UPON FRONT ARRIVAL */}
           {cameraState.isAtBuilding && (
             <motion.div
-              key="showcase-art-studio"
+              key={`showcase-${cameraState.activeProgramId || cameraState.stageIndex}`}
               initial={{ opacity: 0, x: -40, scale: 0.96 }}
               animate={{ opacity: 1, x: 0, scale: 1 }}
               exit={{ opacity: 0, x: -40, scale: 0.96 }}
@@ -218,7 +219,7 @@ export function CinematicScrollOverlay({
             >
               {(() => {
                 const wp = cameraState.venueWaypoint;
-                const prog = MOCK_PROGRAMS.find((p) => p.id === "prog-08") || MOCK_PROGRAMS[0];
+                const prog = MOCK_PROGRAMS.find((p) => p.id === cameraState.activeProgramId) || MOCK_PROGRAMS[0];
 
                 return (
                   <div className="p-6 sm:p-7 rounded-3xl bg-slate-950/80 backdrop-blur-2xl border border-amber-400/30 shadow-[0_0_50px_rgba(0,0,0,0.8)] text-white">
@@ -227,23 +228,24 @@ export function CinematicScrollOverlay({
                       <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/20 text-[11px] font-mono uppercase tracking-wider text-amber-300 border border-amber-400/30">
                         <Sparkles className="w-3.5 h-3.5 text-amber-400 animate-pulse" />
                         <span>
-                          {cameraState.stepCode === "STEP_B" && "STEP B // FRONT VIEW"}
-                          {cameraState.stepCode === "STEP_C" && "STEP C // DRONE TAKEOFF"}
-                          {cameraState.stepCode === "STEP_D" && `STEP D // 360° ORBIT ${cameraState.orbitAngleDeg}°`}
-                          {cameraState.stepCode === "STEP_E" && "STEP E // PATHWAY RETURN"}
+                          {cameraState.stepCode === "STEP_B_STOP" && `STEP B // FRONT VIEW (VENUE ${cameraState.stageIndex}/16)`}
+                          {cameraState.stepCode === "STEP_C_TAKEOFF" && `STEP C // DRONE TAKEOFF (VENUE ${cameraState.stageIndex}/16)`}
+                          {cameraState.stepCode === "STEP_D_ORBIT" && `STEP D // 360° ORBIT ${cameraState.orbitAngleDeg}° (VENUE ${cameraState.stageIndex}/16)`}
+                          {cameraState.stepCode === "STEP_E_RETURN" && `STEP E // PATHWAY RETURN (VENUE ${cameraState.stageIndex}/16)`}
+                          {cameraState.stepCode === "SUMMIT_CLIMAX" && "SUMMIT CLIMAX // CITADEL OF CHAMPIONS"}
                         </span>
                       </div>
                       <span className="text-xs font-mono text-emerald-400 font-bold">
-                        {wp?.prizes || "₹4,000 + Certificate"}
+                        {wp?.prizes || prog?.prize || "₹5,000 + Certificate"}
                       </span>
                     </div>
 
                     {/* Title & Subtitle */}
                     <h2 className="font-bebas text-3xl sm:text-4xl tracking-wide text-white mb-1">
-                      {wp?.name || "Face Painting"}
+                      {wp?.name || cameraState.stageName}
                     </h2>
                     <p className="font-mono text-[11px] uppercase tracking-wider text-amber-200/90 mb-3">
-                      {wp?.subtitle || "Art & Culture Studio Atelier"}
+                      {wp?.subtitle || cameraState.stageSubtitle}
                     </p>
 
                     {/* Venue Details & Rule Preview */}
@@ -251,7 +253,7 @@ export function CinematicScrollOverlay({
                       <div className="flex items-center gap-2 text-slate-300">
                         <MapPin className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                         <span className="font-mono text-[11px]">
-                          {wp?.eventTitle || "Face Painting Challenge"} • {wp?.participation || "Pair (Artist + Model)"}
+                          {wp?.eventTitle || wp?.name} • {wp?.participation || "Team / Solo"}
                         </span>
                       </div>
                       {wp?.coordinators && (
@@ -279,11 +281,11 @@ export function CinematicScrollOverlay({
 
                       <button
                         type="button"
-                        onClick={() => onScrollToStage(7)}
+                        onClick={() => onScrollToStage(Math.min(cameraState.totalStages, cameraState.stageIndex + 1))}
                         className="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-mono transition-all flex items-center gap-1.5 active:scale-95"
-                        title="Resume Trail to Next District"
+                        title="Fly to Next Program Arena"
                       >
-                        <span className="hidden sm:inline">Resume</span>
+                        <span className="hidden sm:inline">Next</span>
                         <ArrowRight className="w-3.5 h-3.5" />
                       </button>
                     </div>
@@ -296,23 +298,40 @@ export function CinematicScrollOverlay({
       </div>
 
       {/* ===================================================================== */}
-      {/* 4. PERSISTENT BOTTOM FLIGHT TELEMETRY BAR                              */}
+      {/* 4. PERSISTENT BOTTOM FLIGHT TELEMETRY & TERRAIN CLEARANCE BAR          */}
       {/* ===================================================================== */}
       <footer className="fixed bottom-0 left-0 right-0 z-30 flex items-center justify-between p-4 sm:p-6 lg:p-8 pointer-events-none select-none">
-        {/* Left: Dynamic Flight Telemetry */}
+        {/* Left: Dynamic Flight Telemetry & Terrain Clearance */}
         <div className="pointer-events-auto flex items-center gap-3 px-4 py-2 rounded-full bg-black/60 backdrop-blur-md border border-white/15 text-white shadow-lg">
           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
           <span className="font-mono text-xs text-amber-300 font-bold tracking-wider">
             {cameraState.stepLabel.toUpperCase()}
           </span>
           <span className="h-3 w-px bg-white/20" />
-          <span className="font-mono text-xs text-white/80 uppercase tracking-wider hidden sm:inline">
+          <span className="font-mono text-xs text-cyan-300 font-mono hidden sm:inline" title="Realtime Ground Clearance">
+            ALT: +{cameraState.groundClearance}m
+          </span>
+          <span className="h-3 w-px bg-white/20 hidden sm:inline" />
+          <span className="font-mono text-xs text-white/80 uppercase tracking-wider hidden md:inline">
             {cameraState.stageName}
           </span>
         </div>
 
-        {/* Right: Progress bar & back to top */}
+        {/* Right: Progress, Debug Toggle & Return to Top */}
         <div className="pointer-events-auto flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setIsDebugOpen((prev) => !prev)}
+            className={`px-3 py-1.5 rounded-full border text-[11px] font-mono tracking-wider transition-all ${
+              isDebugOpen
+                ? "bg-amber-400 text-slate-950 border-amber-300 font-bold"
+                : "bg-black/60 text-white/70 hover:text-white border-white/15"
+            }`}
+            title="Toggle Development Camera & Terrain Debugger"
+          >
+            DEBUG
+          </button>
+
           <button
             type="button"
             onClick={() => onScrollToStage(1)}
@@ -329,6 +348,43 @@ export function CinematicScrollOverlay({
           </div>
         </div>
       </footer>
+
+      {/* ===================================================================== */}
+      {/* 5. DEVELOPMENT CAMERA & TERRAIN CLEARANCE DEBUG HUD                   */}
+      {/* ===================================================================== */}
+      <AnimatePresence>
+        {isDebugOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 20 }}
+            className="fixed top-20 right-6 sm:right-12 z-40 p-4 rounded-2xl bg-black/85 backdrop-blur-xl border border-amber-400/40 text-xs font-mono text-white shadow-2xl max-w-sm pointer-events-auto select-text"
+          >
+            <div className="flex items-center justify-between border-b border-white/15 pb-2 mb-3">
+              <span className="text-amber-300 font-bold tracking-wider">CAMERA & TERRAIN TELEMETRY</span>
+              <button
+                type="button"
+                onClick={() => setIsDebugOpen(false)}
+                className="text-slate-400 hover:text-white"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="space-y-1.5 text-[11px]">
+              <div><span className="text-slate-400">Position:</span> X={cameraState.position.x.toFixed(1)}, Y={cameraState.position.y.toFixed(1)}, Z={cameraState.position.z.toFixed(1)}</div>
+              <div><span className="text-slate-400">LookAt:</span> X={cameraState.lookAt.x.toFixed(1)}, Y={cameraState.lookAt.y.toFixed(1)}, Z={cameraState.lookAt.z.toFixed(1)}</div>
+              <div><span className="text-slate-400">Terrain Ground Y:</span> <span className="text-emerald-400 font-bold">{cameraState.groundElevation}m</span></div>
+              <div><span className="text-slate-400">Ground Clearance:</span> <span className="text-cyan-300 font-bold">+{cameraState.groundClearance}m</span></div>
+              <div><span className="text-slate-400">Venue Stage:</span> {cameraState.stageIndex} / 16 ({cameraState.stageName})</div>
+              <div><span className="text-slate-400">Step Code:</span> <span className="text-amber-300">{cameraState.stepCode}</span></div>
+              {cameraState.orbitAngleDeg !== undefined && (
+                <div><span className="text-slate-400">Orbit Angle:</span> {cameraState.orbitAngleDeg}°</div>
+              )}
+              <div><span className="text-slate-400">Normalized Progress:</span> {(cameraState.progress * 100).toFixed(1)}%</div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* ===================================================================== */}
       {/* 5. FULL 16-PROGRAM DIRECTORY DRAWER                                   */}

@@ -62,9 +62,9 @@ export function WorldAboveClouds() {
     };
   }, []);
 
-  // Smooth scroll to a specific stage across all 19 cinematic waypoints
+  // Smooth scroll to a specific stage across all 16 cinematic venues
   const handleScrollToStage = useCallback((stage: number) => {
-    const kf = TIMELINE_KEYFRAMES[Math.max(0, Math.min(stage - 1, TIMELINE_KEYFRAMES.length - 1))];
+    const kf = TIMELINE_KEYFRAMES[Math.max(0, Math.min(stage, TIMELINE_KEYFRAMES.length - 1))];
     const targetFraction = kf ? kf.progress : 0;
     const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
     window.scrollTo({

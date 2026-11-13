@@ -1,0 +1,242 @@
+[
+  {
+    "id": "prog-01",
+    "name": "Scavenger Hunt",
+    "center": [
+      0.0,
+      52.7,
+      516.5
+    ],
+    "dest": [
+      0.0,
+      26.5,
+      510.0
+    ],
+    "archRadius": 26.7
+  },
+  {
+    "id": "prog-08",
+    "name": "Face Painting",
+    "center": [
+      -150.0,
+      66.2,
+      250.0
+    ],
+    "dest": [
+      -150.0,
+      55.0,
+      260.0
+    ],
+    "archRadius": 26.0
+  },
+  {
+    "id": "prog-11",
+    "name": "Logo Design",
+    "center": [
+      -150.0,
+      66.2,
+      250.0
+    ],
+    "dest": [
+      -160.0,
+      54.5,
+      270.0
+    ],
+    "archRadius": 26.0
+  },
+  {
+    "id": "prog-03",
+    "name": "Spot Photography",
+    "center": [
+      -330.0,
+      70.5,
+      260.0
+    ],
+    "dest": [
+      -330.0,
+      49.0,
+      260.0
+    ],
+    "archRadius": 28.0
+  },
+  {
+    "id": "prog-04",
+    "name": "RJ Hunt",
+    "center": [
+      -310.0,
+      121.2,
+      -50.0
+    ],
+    "dest": [
+      -280.0,
+      93.5,
+      -20.0
+    ],
+    "archRadius": 41.2
+  },
+  {
+    "id": "prog-05",
+    "name": "BGMI E-Sports",
+    "center": [
+      -310.0,
+      121.2,
+      -50.0
+    ],
+    "dest": [
+      160.0,
+      117.5,
+      -160.0
+    ],
+    "archRadius": 41.2
+  },
+  {
+    "id": "prog-12",
+    "name": "Coding Competition",
+    "center": [
+      -220.0,
+      147.0,
+      -190.0
+    ],
+    "dest": [
+      -160.0,
+      117.5,
+      -160.0
+    ],
+    "archRadius": 32.0
+  },
+  {
+    "id": "prog-02",
+    "name": "Corporate Walk",
+    "center": [
+      330.0,
+      116.5,
+      -88.2
+    ],
+    "dest": [
+      -200.0,
+      143.0,
+      -250.0
+    ],
+    "archRadius": 19.0
+  },
+  {
+    "id": "prog-15",
+    "name": "Mini Militia",
+    "center": [
+      200.0,
+      139.0,
+      -166.0
+    ],
+    "dest": [
+      170.0,
+      116.5,
+      -150.0
+    ],
+    "archRadius": 42.0
+  },
+  {
+    "id": "prog-14",
+    "name": "Reel Making",
+    "center": [
+      330.0,
+      116.5,
+      -88.2
+    ],
+    "dest": [
+      280.0,
+      93.5,
+      -20.0
+    ],
+    "archRadius": 19.0
+  },
+  {
+    "id": "prog-13",
+    "name": "Business Quiz",
+    "center": [
+      310.0,
+      69.5,
+      220.0
+    ],
+    "dest": [
+      330.0,
+      49.0,
+      260.0
+    ],
+    "archRadius": 23.0
+  },
+  {
+    "id": "prog-07",
+    "name": "Theme Dance",
+    "center": [
+      150.0,
+      61.2,
+      250.0
+    ],
+    "dest": [
+      150.0,
+      55.0,
+      260.0
+    ],
+    "archRadius": 32.0
+  },
+  {
+    "id": "prog-06",
+    "name": "Fashion Show (Group)",
+    "center": [
+      0.0,
+      88.0,
+      60.0
+    ],
+    "dest": [
+      0.0,
+      70.0,
+      75.0
+    ],
+    "archRadius": 56.0
+  },
+  {
+    "id": "prog-09",
+    "name": "Fashion Show (Single)",
+    "center": [
+      0.0,
+      88.0,
+      60.0
+    ],
+    "dest": [
+      0.0,
+      70.0,
+      45.0
+    ],
+    "archRadius": 56.0
+  },
+  {
+    "id": "prog-16",
+    "name": "Astra Conclave",
+    "center": [
+      0.0,
+      88.0,
+      60.0
+    ],
+    "dest": [
+      0.0,
+      71.5,
+      60.0
+    ],
+    "archRadius": 56.0
+  },
+  {
+    "id": "prog-10",
+    "name": "Best Manager",
+    "center": [
+      0.0,
+      316.2,
+      -358.0
+    ],
+    "dest": [
+      0.0,
+      180.0,
+      -360.0
+    ],
+    "archRadius": 96.2
+  }
+]
