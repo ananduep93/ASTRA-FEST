@@ -332,9 +332,40 @@ export function createWorldAboveClouds(
             }
           }
 
-          // 3. ALL EMISSIVE MATERIALS (Beacon, Neon, Dome, Gold Fire)
-          // Strictly capped so they accent details without blinding bloom
-          if (matName.includes("Beacon")) {
+          // 3. WARM GLOWING WINDOW GLASS (Interior fest lighting)
+          if (matName.includes("Window") || matName.includes("Warm_Glass") || matName.includes("Glass_Warm")) {
+            stdMat.color.setRGB(0.98, 0.88, 0.65);
+            stdMat.emissive.setRGB(0.98, 0.85, 0.55);
+            stdMat.emissiveIntensity = 0.35;
+            stdMat.roughness = 0.20;
+            stdMat.metalness = 0.05;
+          }
+          // 4. SKY GLASS & CONSERVATORIES
+          else if (matName.includes("Sky_Glass") || matName.includes("Glass_Sky")) {
+            stdMat.color.setRGB(0.70, 0.88, 0.98);
+            stdMat.roughness = 0.10;
+            stdMat.metalness = 0.15;
+            stdMat.transparent = true;
+            stdMat.opacity = 0.88;
+          }
+          // 5. FESTIVAL HERALDIC BANNERS
+          else if (matName.includes("Banner_Red") || matName.includes("Festival_Banner_Red")) {
+            stdMat.color.setRGB(0.85, 0.12, 0.18);
+            stdMat.roughness = 0.55;
+            stdMat.metalness = 0.0;
+          } else if (matName.includes("Banner_Blue") || matName.includes("Festival_Banner_Blue")) {
+            stdMat.color.setRGB(0.12, 0.35, 0.85);
+            stdMat.roughness = 0.55;
+            stdMat.metalness = 0.0;
+          }
+          // 6. WARM ARCHITECTURAL TIMBER & WOOD
+          else if (matName.includes("Timber") || matName.includes("Wood")) {
+            stdMat.color.setRGB(0.42, 0.26, 0.15);
+            stdMat.roughness = 0.65;
+            stdMat.metalness = 0.0;
+          }
+          // 7. EMISSIVE ACCENTS (Beacons, Neons, Domes, Flames)
+          else if (matName.includes("Beacon")) {
             stdMat.emissive.setHex(0x38bdf8);
             stdMat.emissiveIntensity = 0.50;
           } else if (matName.includes("Neon")) {
@@ -345,9 +376,25 @@ export function createWorldAboveClouds(
             stdMat.emissive.setHex(0x0ea5e9);
             stdMat.emissiveIntensity = 0.20;
           } else {
-            // All normal materials have 0 emissive
+            // All standard materials have 0 emissive
             stdMat.emissive.setRGB(0, 0, 0);
             stdMat.emissiveIntensity = 0;
+          }
+
+          // 8. OPTION B: FANTASY ANIME / GENSHIN RIM LIGHTING (FRESNEL SILHOUETTE)
+          if (isArch || isGateway || fullPath.includes("Foliage") || fullPath.includes("Tree")) {
+            stdMat.onBeforeCompile = (shader) => {
+              shader.fragmentShader = shader.fragmentShader.replace(
+                "#include <dithering_fragment>",
+                `
+                #include <dithering_fragment>
+                // Stylized Anime / Genshin Fantasy Rim Highlight
+                float rimDot = 1.0 - max(0.0, dot(geometryNormal, -normalize(vViewPosition)));
+                float rim = smoothstep(0.68, 0.98, rimDot);
+                gl_FragColor.rgb += vec3(0.95, 0.90, 0.78) * rim * 0.15;
+                `
+              );
+            };
           }
 
           // 4. Foliage & Trees: rich vibrant anime nature
