@@ -117,12 +117,12 @@ export function createWorldAboveClouds(
   const renderPass = new RenderPass(scene, camera);
   composer.addPass(renderPass);
 
-  // Calibrated bloom: prevents sunlight on white architecture from creating blinding glare
+  // Calibrated bloom: threshold > 2.0 ensures normal sunlight on architecture NEVER creates blinding glare
   const bloomPass = new UnrealBloomPass(
     new THREE.Vector2(width, height),
-    0.20,  // bloom strength (subtle ethereal glow)
-    0.30,  // bloom radius
-    1.10   // bloom threshold (> 1.0 means only true glowing lights/beacons emit bloom)
+    0.15,  // subtle bloom strength for neon and beacons only
+    0.25,  // bloom radius
+    2.20   // high threshold: ONLY materials with strong HDR emissive can bloom; sunlit stone will NEVER bloom
   );
   composer.addPass(bloomPass);
 
@@ -297,8 +297,10 @@ export function createWorldAboveClouds(
             curr = curr.parent;
           }
 
-          const isGateway = fullPath.includes("Entrance") || fullPath.includes("Gateway") || mesh.name.includes("Entrance");
-          const isArch = fullPath.includes("Arch_") || mesh.name.includes("Arch_") || fullPath.includes("Central_Avenue");
+          const lowerPath = fullPath.toLowerCase();
+          const lowerMesh = (mesh.name || "").toLowerCase();
+          const isGateway = lowerPath.includes("entrance") || lowerPath.includes("gateway") || lowerMesh.includes("entrance") || lowerMesh.includes("gateway");
+          const isArch = lowerPath.includes("arch_") || lowerMesh.includes("arch_") || lowerPath.includes("central_avenue") || lowerPath.includes("bridge");
 
           // 1. GATEWAY MESHES: Completely eliminate blinding nuclear emission!
           if (isGateway) {
@@ -307,40 +309,43 @@ export function createWorldAboveClouds(
             stdMat.roughness = Math.max(0.68, stdMat.roughness);
             stdMat.metalness = Math.min(0.08, stdMat.metalness);
 
-            // If it's the crystal material on the gateway pillars, turn it into majestic celestial limestone
-            if (matName.includes("Crystal") || matName.includes("Blue")) {
-              stdMat.color.setRGB(0.80, 0.83, 0.85); // soft noble alabaster stone
+            // Natural noble limestone tone
+            if (matName.includes("Stone") || matName.includes("Crystal") || matName.includes("Blue")) {
+              stdMat.color.setRGB(0.78, 0.76, 0.72);
               stdMat.emissive.setRGB(0, 0, 0);
               stdMat.emissiveIntensity = 0;
               stdMat.roughness = 0.72;
             }
           }
 
-          // 2. ALL ARCHITECTURE & STONE
-          if (isArch || matName.includes("Stone") || matName.includes("Carved")) {
+          // 2. ALL ARCHITECTURE, BRIDGES & STONE
+          if (isArch || matName.includes("Stone") || matName.includes("Carved") || matName.includes("PBR")) {
             stdMat.roughness = Math.max(0.65, stdMat.roughness);
             stdMat.metalness = Math.min(0.08, stdMat.metalness);
+            stdMat.emissive.setRGB(0, 0, 0);
+            stdMat.emissiveIntensity = 0.0;
 
             // Warm limestone tone: prevent specular blowout under sunlight
             const c = stdMat.color;
-            if (c.r > 0.82 && c.g > 0.82 && c.b > 0.78) {
-              stdMat.color.setRGB(0.82, 0.80, 0.76);
+            if (c.r > 0.78 && c.g > 0.76) {
+              stdMat.color.setRGB(0.78, 0.76, 0.72);
             }
           }
 
-          // 3. ALL EMISSIVE MATERIALS (Crystal, Beacon, Neon, Dome, Gold Fire)
-          // NEVER allow Blender's 5.5 to 8.0 HDR emission multipliers!
-          if (!isGateway && matName.includes("Crystal")) {
-            stdMat.emissive.setHex(0x0ea5e9);
-            stdMat.emissiveIntensity = 0.25; // soft magical glow
-          } else if (matName.includes("Beacon")) {
+          // 3. ALL EMISSIVE MATERIALS (Beacon, Neon, Dome, Gold Fire)
+          // Strictly capped so they accent details without blinding bloom
+          if (matName.includes("Beacon")) {
             stdMat.emissive.setHex(0x38bdf8);
             stdMat.emissiveIntensity = 0.50;
-          } else if (matName.includes("Neon") || matName.includes("Dome") || matName.includes("Fire")) {
-            stdMat.emissiveIntensity = 0.40;
-          } else if (!isGateway && stdMat.emissiveIntensity > 0.5) {
-            stdMat.emissiveIntensity = Math.min(0.4, stdMat.emissiveIntensity);
-          } else if (!matName.includes("Crystal") && !matName.includes("Beacon") && !matName.includes("Neon")) {
+          } else if (matName.includes("Neon")) {
+            stdMat.emissiveIntensity = 0.35;
+          } else if (matName.includes("Dome") || matName.includes("Fire")) {
+            stdMat.emissiveIntensity = 0.30;
+          } else if (!isGateway && !isArch && matName.includes("Crystal")) {
+            stdMat.emissive.setHex(0x0ea5e9);
+            stdMat.emissiveIntensity = 0.20;
+          } else {
+            // All normal materials have 0 emissive
             stdMat.emissive.setRGB(0, 0, 0);
             stdMat.emissiveIntensity = 0;
           }
