@@ -137,8 +137,8 @@ const F_LEAVE = 0.9;
 
 const ARC_HALF = THREE.MathUtils.degToRad(15); // half the drone arc per program
 const ARC_STEP = THREE.MathUtils.degToRad(36); // spacing between programs sharing a building
-const DISTANCE_SCALE = 1.4; // pull back from the GLB framings to show the surroundings
-const HEIGHT_SCALE = 1.7; // and look down a little more, over the tree tops
+const DISTANCE_SCALE = 2.5; // pull back from the GLB framings to show the building and its surroundings
+const HEIGHT_SCALE = 1.5; // and rise a little, over the tree tops
 
 const v = (a: readonly number[]) => new THREE.Vector3(a[0], a[1], a[2]);
 
@@ -185,15 +185,16 @@ function buildTour() {
       const dx = b.cam[0] - b.target[0];
       const dz = b.cam[2] - b.target[2];
       baseAngle = Math.atan2(dz, dx);
-      radius = Math.hypot(dx, dz) * DISTANCE_SCALE;
+      const span = Math.hypot(hi[0] - lo[0], hi[2] - lo[2]);
+      radius = Math.max(Math.hypot(dx, dz) * DISTANCE_SCALE, span * 2.2);
       height = (b.cam[1] - b.target[1]) * HEIGHT_SCALE;
     } else {
       // No dedicated building: frame the marker from the island-centre side,
       // so the island edge and the sky sit behind it.
       focus = v(def.dest).add(new THREE.Vector3(0, 8, 0));
       baseAngle = Math.atan2(-def.dest[2], -def.dest[0]);
-      radius = 100;
-      height = 58;
+      radius = 150;
+      height = 62;
     }
 
     const centerAngle = baseAngle + (j - (k - 1) / 2) * ARC_STEP;

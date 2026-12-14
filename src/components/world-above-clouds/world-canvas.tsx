@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { CSS2DRenderer, CSS2DObject } from "three/examples/jsm/renderers/CSS2DRenderer.js";
 import { createWorldAboveClouds, WorldSceneHandles } from "./world-scene";
-import { sampleCameraPose, stopIndexAt, TOUR_STOPS } from "./scroll-camera-timeline";
+import { sampleCameraPose, sampleCameraTimeline, stopIndexAt, TOUR_STOPS } from "./scroll-camera-timeline";
 
 interface WorldCanvasProps {
   /** Called when a program beacon, label or building is clicked. */
@@ -170,6 +170,8 @@ export function WorldCanvas({ onSelectProgram, onLoadingProgress, onModelLoaded 
     let lastTime = performance.now();
     let animId = 0;
     let activeIdx = -2;
+    let viewShiftX = 0;
+    let viewShiftY = 0;
 
     // Adaptive resolution: lower the pixel ratio when frames get slow, raise it when there is headroom
     let pixelRatio = handles.maxPixelRatio;
@@ -194,6 +196,22 @@ export function WorldCanvas({ onSelectProgram, onLoadingProgress, onModelLoaded 
       currentLook.lerp(targetLook, k);
       camera.position.copy(currentPos);
       camera.lookAt(currentLook);
+
+      // Keep the program's building clear of the info card: shift the view to the right on wide
+      // screens (card on the left) and upwards on narrow screens (card at the bottom).
+      const cardShown = p >= 0.03 && sampleCameraTimeline(p).isAtBuilding;
+      const vw = container.clientWidth;
+      const vh = container.clientHeight;
+      const wide = vw >= 640;
+      const wantX = cardShown && wide ? 0.16 : 0;
+      const wantY = cardShown && !wide ? 0.17 : 0;
+      viewShiftX += (wantX - viewShiftX) * k;
+      viewShiftY += (wantY - viewShiftY) * k;
+      if (Math.abs(viewShiftX) > 0.0005 || Math.abs(viewShiftY) > 0.0005) {
+        camera.setViewOffset(vw, vh, -viewShiftX * vw, viewShiftY * vh, vw, vh);
+      } else if (camera.view) {
+        camera.clearViewOffset();
+      }
 
       const idx = stopIndexAt(p);
       if (idx !== activeIdx) {

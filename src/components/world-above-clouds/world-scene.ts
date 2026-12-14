@@ -150,7 +150,7 @@ export function createWorldAboveClouds(
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.92;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = isLow ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap; // PCFSoft was removed in recent three.js and falls back to this
   // The island never moves, so the shadow map is drawn once after loading
   // instead of every frame (saves a full extra pass over ~2.8M triangles).
   renderer.shadowMap.autoUpdate = false;
