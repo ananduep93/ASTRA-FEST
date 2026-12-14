@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -20,16 +20,16 @@ import {
   X,
   MapPin,
   CheckCircle2,
+  ArrowLeft,
 } from "lucide-react";
-import { CameraState } from "./scroll-camera-timeline";
-import { VenueWaypoint } from "./types";
+import { CameraState, TOUR_STOPS } from "./scroll-camera-timeline";
 import { VENUE_WAYPOINTS } from "./venues-config";
 import { Program } from "@/types";
 import { MOCK_PROGRAMS } from "@/data/events.mock";
 
 interface CinematicScrollOverlayProps {
   cameraState: CameraState;
-  onSelectWaypoint: (wp: VenueWaypoint) => void;
+  onSelectProgram: (programId: string) => void;
   onOpenRegisterModal: (program: Program) => void;
   onScrollToStage: (stageIndex: number) => void;
   isLoading: boolean;
@@ -38,7 +38,7 @@ interface CinematicScrollOverlayProps {
 
 export function CinematicScrollOverlay({
   cameraState,
-  onSelectWaypoint,
+  onSelectProgram,
   onOpenRegisterModal,
   onScrollToStage,
   isLoading,
@@ -47,20 +47,24 @@ export function CinematicScrollOverlay({
   const [isDirectoryOpen, setIsDirectoryOpen] = useState(false);
   const [isDebugOpen, setIsDebugOpen] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
+  // Developer telemetry stays hidden unless the page is opened with ?debug=1
+  const [showDebugTools, setShowDebugTools] = useState(false);
+  useEffect(() => {
+    setShowDebugTools(new URLSearchParams(window.location.search).get("debug") === "1");
+  }, []);
 
   const { progress, stageIndex, stageName, stageSubtitle } = cameraState;
 
   // Selected program for quick-view modal
   const [activeModalProgram, setActiveModalProgram] = useState<Program | null>(null);
 
-  // Quick jump helper
-  const handleJumpToDistrict = (wpId: string) => {
-    const wp = VENUE_WAYPOINTS.find((w) => w.id === wpId);
-    if (wp) {
-      onSelectWaypoint(wp);
-      setIsDirectoryOpen(false);
-    }
+  // Quick jump helper: flies along the tour to the program
+  const handleJumpToProgram = (programId: string) => {
+    onSelectProgram(programId);
+    setIsDirectoryOpen(false);
   };
+  const totalStops = TOUR_STOPS.length;
+  const currentStop = stageIndex > 0 ? TOUR_STOPS[stageIndex - 1] : undefined;
 
   return (
     <>
@@ -121,7 +125,7 @@ export function CinematicScrollOverlay({
         <div className="pointer-events-auto flex items-center gap-3">
           <button
             type="button"
-            onClick={() => onScrollToStage(1)}
+            onClick={() => onScrollToStage(0)}
             className="group flex flex-col text-left transition-transform active:scale-95"
           >
             <div className="flex items-baseline gap-2">
@@ -198,7 +202,7 @@ export function CinematicScrollOverlay({
               </p>
 
               {/* Scroll prompt */}
-              <div className="flex flex-col items-center gap-2 animate-bounce cursor-pointer" onClick={() => onScrollToStage(2)}>
+              <div className="flex flex-col items-center gap-2 animate-bounce cursor-pointer" onClick={() => onScrollToStage(1)}>
                 <span className="font-mono text-xs uppercase tracking-[0.25em] text-white/90 drop-shadow">
                   Scroll To Explore
                 </span>
@@ -215,24 +219,22 @@ export function CinematicScrollOverlay({
               animate={{ opacity: 1, x: 0, scale: 1 }}
               exit={{ opacity: 0, x: -40, scale: 0.96 }}
               transition={{ duration: 0.45, ease: "easeOut" }}
-              className="absolute left-6 sm:left-12 lg:left-16 bottom-16 sm:bottom-auto max-w-md w-full px-4 sm:px-0 pointer-events-auto"
+              className="absolute left-3 right-3 sm:right-auto sm:left-12 lg:left-16 top-20 sm:top-24 bottom-20 sm:bottom-24 flex items-end sm:items-center pointer-events-none"
             >
+              <div className="w-full sm:w-[26rem] max-h-full overflow-y-auto overscroll-contain rounded-3xl pointer-events-auto">
               {(() => {
                 const wp = cameraState.venueWaypoint;
                 const prog = MOCK_PROGRAMS.find((p) => p.id === cameraState.activeProgramId) || MOCK_PROGRAMS[0];
 
                 return (
-                  <div className="p-6 sm:p-7 rounded-3xl bg-slate-950/80 backdrop-blur-2xl border border-amber-400/30 shadow-[0_0_50px_rgba(0,0,0,0.8)] text-white">
+                  <div className="p-5 sm:p-7 rounded-3xl bg-slate-950/80 backdrop-blur-2xl border border-amber-400/30 shadow-[0_0_50px_rgba(0,0,0,0.8)] text-white">
                     {/* Live Sequence Badge (Step B, C, D, E) */}
                     <div className="flex items-center justify-between gap-3 mb-3">
                       <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/20 text-[11px] font-mono uppercase tracking-wider text-amber-300 border border-amber-400/30">
                         <Sparkles className="w-3.5 h-3.5 text-amber-400 animate-pulse" />
                         <span>
-                          {cameraState.stepCode === "STEP_B_STOP" && `STEP B // FRONT VIEW (VENUE ${cameraState.stageIndex}/16)`}
-                          {cameraState.stepCode === "STEP_C_TAKEOFF" && `STEP C // DRONE TAKEOFF (VENUE ${cameraState.stageIndex}/16)`}
-                          {cameraState.stepCode === "STEP_D_ORBIT" && `STEP D // 360° ORBIT ${cameraState.orbitAngleDeg}° (VENUE ${cameraState.stageIndex}/16)`}
-                          {cameraState.stepCode === "STEP_E_RETURN" && `STEP E // PATHWAY RETURN (VENUE ${cameraState.stageIndex}/16)`}
-                          {cameraState.stepCode === "SUMMIT_CLIMAX" && "SUMMIT CLIMAX // CITADEL OF CHAMPIONS"}
+                          Program {cameraState.stageIndex} of {cameraState.totalStages}
+                          {cameraState.stepCode === "SUMMIT_CLIMAX" ? " · Summit finale" : ""}
                         </span>
                       </div>
                       <span className="text-xs font-mono text-emerald-400 font-bold">
@@ -245,7 +247,7 @@ export function CinematicScrollOverlay({
                       {wp?.name || cameraState.stageName}
                     </h2>
                     <p className="font-mono text-[11px] uppercase tracking-wider text-amber-200/90 mb-3">
-                      {wp?.subtitle || cameraState.stageSubtitle}
+                      {cameraState.stageSubtitle}
                     </p>
 
                     {/* Venue Details & Rule Preview */}
@@ -281,7 +283,16 @@ export function CinematicScrollOverlay({
 
                       <button
                         type="button"
-                        onClick={() => onScrollToStage(Math.min(cameraState.totalStages, cameraState.stageIndex + 1))}
+                        onClick={() => onScrollToStage(Math.max(0, cameraState.stageIndex - 1))}
+                        className="px-3 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-mono transition-all flex items-center active:scale-95"
+                        title="Previous program"
+                        aria-label="Previous program"
+                      >
+                        <ArrowLeft className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onScrollToStage(Math.min(cameraState.totalStages + 1, cameraState.stageIndex + 1))}
                         className="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-mono transition-all flex items-center gap-1.5 active:scale-95"
                         title="Fly to Next Program Arena"
                       >
@@ -292,6 +303,7 @@ export function CinematicScrollOverlay({
                   </div>
                 );
               })()}
+              </div>
             </motion.div>
           )}
         </AnimatePresence>
@@ -301,24 +313,39 @@ export function CinematicScrollOverlay({
       {/* 4. PERSISTENT BOTTOM FLIGHT TELEMETRY & TERRAIN CLEARANCE BAR          */}
       {/* ===================================================================== */}
       <footer className="fixed bottom-0 left-0 right-0 z-30 flex items-center justify-between p-4 sm:p-6 lg:p-8 pointer-events-none select-none">
-        {/* Left: Dynamic Flight Telemetry & Terrain Clearance */}
-        <div className="pointer-events-auto flex items-center gap-3 px-4 py-2 rounded-full bg-black/60 backdrop-blur-md border border-white/15 text-white shadow-lg">
-          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-          <span className="font-mono text-xs text-amber-300 font-bold tracking-wider">
-            {cameraState.stepLabel.toUpperCase()}
+        {/* Left: where you are in the tour, with previous / next */}
+        <div className="pointer-events-auto flex items-center gap-1 pl-1 pr-3 py-1 rounded-full bg-black/60 backdrop-blur-md border border-white/15 text-white shadow-lg max-w-[70vw]">
+          <button
+            type="button"
+            onClick={() => onScrollToStage(Math.max(0, stageIndex - 1))}
+            className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-white/10 active:scale-95 transition"
+            aria-label="Previous program"
+          >
+            <ArrowLeft className="w-3.5 h-3.5 text-amber-300" />
+          </button>
+          <button
+            type="button"
+            onClick={() => onScrollToStage(Math.min(totalStops + 1, stageIndex + 1))}
+            className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-white/10 active:scale-95 transition"
+            aria-label="Next program"
+          >
+            <ArrowRight className="w-3.5 h-3.5 text-amber-300" />
+          </button>
+          <span className="font-mono text-xs text-amber-300 font-bold tracking-wider ml-1 shrink-0">
+            {currentStop ? `${String(currentStop.index).padStart(2, "0")} / ${totalStops}` : "START"}
           </span>
-          <span className="h-3 w-px bg-white/20" />
-          <span className="font-mono text-xs text-cyan-300 font-mono hidden sm:inline" title="Realtime Ground Clearance">
-            ALT: +{cameraState.groundClearance}m
+          <span className="h-3 w-px bg-white/20 mx-1 shrink-0" />
+          <span className="font-mono text-xs text-white/85 uppercase tracking-wider truncate">
+            {currentStop ? (cameraState.isAtBuilding ? currentStop.name : `Flying to ${currentStop.name}`) : "Scroll to explore"}
           </span>
-          <span className="h-3 w-px bg-white/20 hidden sm:inline" />
-          <span className="font-mono text-xs text-white/80 uppercase tracking-wider hidden md:inline">
-            {cameraState.stageName}
-          </span>
+          {showDebugTools && (
+            <span className="font-mono text-xs text-cyan-300 ml-2 hidden sm:inline">ALT +{cameraState.groundClearance}m</span>
+          )}
         </div>
 
         {/* Right: Progress, Debug Toggle & Return to Top */}
         <div className="pointer-events-auto flex items-center gap-3">
+          {showDebugTools && (
           <button
             type="button"
             onClick={() => setIsDebugOpen((prev) => !prev)}
@@ -331,11 +358,12 @@ export function CinematicScrollOverlay({
           >
             DEBUG
           </button>
+          )}
 
           <button
             type="button"
-            onClick={() => onScrollToStage(1)}
-            title="Return to World Reveal"
+            onClick={() => onScrollToStage(0)}
+            title="Back to the start"
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/60 backdrop-blur-md border border-white/15 text-white/80 hover:text-white text-[11px] font-mono tracking-wider transition-all"
           >
             <RotateCcw className="w-3 h-3 text-amber-300" />
@@ -349,11 +377,48 @@ export function CinematicScrollOverlay({
         </div>
       </footer>
 
+      {/* Program rail: one dot per program, click to fly there (desktop) */}
+      <nav
+        aria-label="Programs"
+        className="fixed right-3 lg:right-6 top-1/2 -translate-y-1/2 z-30 hidden md:flex flex-col items-end gap-1.5 pointer-events-auto"
+      >
+        {TOUR_STOPS.map((stop) => {
+          const active = stop.index === stageIndex;
+          return (
+            <button
+              key={stop.programId}
+              type="button"
+              onClick={() => onSelectProgram(stop.programId)}
+              className="group flex items-center gap-2"
+              aria-label={`Program ${stop.index}: ${stop.name}`}
+              aria-current={active ? "step" : undefined}
+            >
+              <span
+                className={`font-mono text-[10px] tracking-wider px-2 py-0.5 rounded-full bg-black/60 text-white whitespace-nowrap transition-opacity ${
+                  active ? "opacity-100 text-amber-300" : "opacity-0 group-hover:opacity-100"
+                }`}
+              >
+                {String(stop.index).padStart(2, "0")} {stop.name}
+              </span>
+              <span
+                className={`block rounded-full transition-all ${
+                  active
+                    ? "w-3 h-3 bg-amber-400 shadow-[0_0_10px_rgba(251,191,36,0.8)]"
+                    : stop.index < stageIndex
+                    ? "w-2 h-2 bg-white/80"
+                    : "w-2 h-2 bg-white/35 group-hover:bg-white/80"
+                }`}
+              />
+            </button>
+          );
+        })}
+      </nav>
+
       {/* ===================================================================== */}
       {/* 5. DEVELOPMENT CAMERA & TERRAIN CLEARANCE DEBUG HUD                   */}
       {/* ===================================================================== */}
       <AnimatePresence>
-        {isDebugOpen && (
+        {showDebugTools && isDebugOpen && (
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -428,38 +493,42 @@ export function CinematicScrollOverlay({
 
                 {/* Program List */}
                 <div className="space-y-3">
-                  {VENUE_WAYPOINTS.filter((wp) => wp.id !== "overview").map((wp, idx) => {
-                    const prog = MOCK_PROGRAMS.find((p) => p.id === wp.programId);
+                  {TOUR_STOPS.map((stop) => {
+                    const wp = VENUE_WAYPOINTS.find((w) => w.programId === stop.programId);
+                    const prog = MOCK_PROGRAMS.find((p) => p.id === stop.programId);
+                    const isCurrent = stop.index === stageIndex;
                     return (
                       <div
-                        key={wp.id}
-                        className="group p-4 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-amber-400/40 transition-all flex items-center justify-between gap-4"
+                        key={stop.programId}
+                        className={`group p-4 rounded-2xl border transition-all flex items-center justify-between gap-4 ${
+                          isCurrent
+                            ? "bg-amber-400/10 border-amber-400/50"
+                            : "bg-white/5 hover:bg-white/10 border-white/10 hover:border-amber-400/40"
+                        }`}
                       >
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-3 min-w-0">
                           <span className="font-mono text-sm font-bold text-amber-400">
-                            {String(idx + 1).padStart(2, "0")}
+                            {String(stop.index).padStart(2, "0")}
                           </span>
-                          <div>
-                            <h4 className="font-bold text-sm text-white group-hover:text-amber-200 transition-colors">
-                              {wp.name}
+                          <div className="min-w-0">
+                            <h4 className="font-bold text-sm text-white group-hover:text-amber-200 transition-colors truncate">
+                              {wp?.name || stop.name}
                             </h4>
                             <span className="text-[11px] font-mono text-slate-400">
-                              {wp.category} • {wp.prizes}
+                              {stop.subtitle}
+                              {wp?.prizes ? ` • ${wp.prizes}` : ""}
                             </span>
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-2">
-                          {/* Fly to Venue in 3D */}
+                        <div className="flex items-center gap-2 shrink-0">
                           <button
                             type="button"
-                            onClick={() => handleJumpToDistrict(wp.id)}
+                            onClick={() => handleJumpToProgram(stop.programId)}
                             className="px-2.5 py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 text-[11px] font-mono tracking-wider transition-colors"
                           >
                             Fly To
                           </button>
-
-                          {/* Quick Register */}
                           {prog && (
                             <button
                               type="button"
