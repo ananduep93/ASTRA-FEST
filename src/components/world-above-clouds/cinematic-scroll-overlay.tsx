@@ -215,21 +215,21 @@ export function CinematicScrollOverlay({
           {cameraState.isAtBuilding && (
             <motion.div
               key={`showcase-${cameraState.activeProgramId || cameraState.stageIndex}`}
-              initial={{ opacity: 0, x: -40, scale: 0.96 }}
-              animate={{ opacity: 1, x: 0, scale: 1 }}
-              exit={{ opacity: 0, x: -40, scale: 0.96 }}
+              initial={{ opacity: 0, y: -24, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -24, scale: 0.97 }}
               transition={{ duration: 0.45, ease: "easeOut" }}
-              className="absolute left-3 right-3 sm:right-auto sm:left-12 lg:left-16 top-20 sm:top-24 bottom-20 sm:bottom-24 flex items-end sm:items-center pointer-events-none"
+              className="absolute left-3 right-3 sm:right-auto sm:left-12 lg:left-16 top-[4.5rem] sm:top-24 pointer-events-none"
             >
-              <div className="w-full sm:w-[26rem] max-h-full overflow-y-auto overscroll-contain rounded-3xl pointer-events-auto">
+              <div className="w-full sm:w-[26rem] rounded-3xl pointer-events-auto">
               {(() => {
                 const wp = cameraState.venueWaypoint;
                 const prog = MOCK_PROGRAMS.find((p) => p.id === cameraState.activeProgramId) || MOCK_PROGRAMS[0];
 
                 return (
-                  <div className="p-5 sm:p-7 rounded-3xl bg-slate-950/80 backdrop-blur-2xl border border-amber-400/30 shadow-[0_0_50px_rgba(0,0,0,0.8)] text-white">
+                  <div className="p-4 sm:p-7 rounded-3xl bg-slate-950/80 backdrop-blur-2xl border border-amber-400/30 shadow-[0_0_50px_rgba(0,0,0,0.8)] text-white">
                     {/* Live Sequence Badge (Step B, C, D, E) */}
-                    <div className="flex items-center justify-between gap-3 mb-3">
+                    <div className="flex items-center justify-between gap-3 mb-2 sm:mb-3">
                       <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/20 text-[11px] font-mono uppercase tracking-wider text-amber-300 border border-amber-400/30">
                         <Sparkles className="w-3.5 h-3.5 text-amber-400 animate-pulse" />
                         <span>
@@ -243,15 +243,15 @@ export function CinematicScrollOverlay({
                     </div>
 
                     {/* Title & Subtitle */}
-                    <h2 className="font-bebas text-3xl sm:text-4xl tracking-wide text-white mb-1">
+                    <h2 className="font-bebas text-2xl sm:text-4xl tracking-wide text-white mb-0.5 sm:mb-1">
                       {wp?.name || cameraState.stageName}
                     </h2>
-                    <p className="font-mono text-[11px] uppercase tracking-wider text-amber-200/90 mb-3">
+                    <p className="font-mono text-[11px] uppercase tracking-wider text-amber-200/90 mb-2 sm:mb-3">
                       {cameraState.stageSubtitle}
                     </p>
 
                     {/* Venue Details & Rule Preview */}
-                    <div className="space-y-2 mb-5 text-xs text-slate-300">
+                    <div className="space-y-2 mb-3 sm:mb-5 text-xs text-slate-300">
                       <div className="flex items-center gap-2 text-slate-300">
                         <MapPin className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                         <span className="font-mono text-[11px]">
@@ -259,12 +259,12 @@ export function CinematicScrollOverlay({
                         </span>
                       </div>
                       {wp?.coordinators && (
-                        <div className="text-[11px] font-mono text-slate-400">
+                        <div className="hidden sm:block text-[11px] font-mono text-slate-400">
                           Coord: <span className="text-slate-300">{wp.coordinators}</span>
                         </div>
                       )}
                       {wp?.rules?.[0] && (
-                        <p className="line-clamp-2 text-slate-300/90 leading-relaxed text-[12px] pt-2 border-t border-white/10">
+                        <p className="hidden sm:block line-clamp-2 text-slate-300/90 leading-relaxed text-[12px] pt-2 border-t border-white/10">
                           {wp.rules[0]}
                         </p>
                       )}

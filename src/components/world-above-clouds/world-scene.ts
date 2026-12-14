@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { applySurfaceDetail, createFloatingIslets, surfaceKindFor } from "./world-detail";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
@@ -72,7 +73,7 @@ export function createWorldAboveClouds(
   const scene = new THREE.Scene();
   const hazeColor = new THREE.Color(0xdcd8d0);
   // Exponential fog: crisp near the camera, soft warm haze on distant land
-  scene.fog = new THREE.FogExp2(hazeColor, 0.00024);
+  scene.fog = new THREE.FogExp2(hazeColor, 0.0002);
   scene.background = hazeColor.clone();
 
   const skyUniforms = {
@@ -185,7 +186,7 @@ export function createWorldAboveClouds(
   const gradePass = new ShaderPass({
     uniforms: {
       tDiffuse: { value: null },
-      uSaturation: { value: 1.04 },
+      uSaturation: { value: 1.1 },
       uWarm: { value: new THREE.Vector3(1.03, 1.0, 0.96) },
       uVignette: { value: 0.28 },
     },
@@ -452,6 +453,10 @@ export function createWorldAboveClouds(
   // ---------------------------------------------------------------------------
   // 7. PROGRAM BEACONS (ring + soft light pillar per program)
   // ---------------------------------------------------------------------------
+  // Small floating islets and drifting rocks around the main island
+  const islets = createFloatingIslets(isLow);
+  scene.add(islets.group);
+
   const beaconGroup = new THREE.Group();
   scene.add(beaconGroup);
   const ringGeo = new THREE.TorusGeometry(3.5, 0.35, 8, 32);
@@ -506,7 +511,7 @@ export function createWorldAboveClouds(
   const loader = new GLTFLoader();
   loader.setDRACOLoader(dracoLoader);
 
-  let shadowFramesLeft = 0;
+  let shadowFramesLeft = 1; // draw once at start so the shadow map exists before the model arrives
 
   loader.load(
     "/models/astra_concept_master.glb",
@@ -612,7 +617,8 @@ export function createWorldAboveClouds(
           }
 
           // 8. OPTION B: FANTASY ANIME / GENSHIN RIM LIGHTING (FRESNEL SILHOUETTE)
-          if (isArch || isGateway || fullPath.includes("Foliage") || fullPath.includes("Tree")) {
+          if (!stdMat.userData.astraRim && (isArch || isGateway || fullPath.includes("Foliage") || fullPath.includes("Tree"))) {
+            stdMat.userData.astraRim = true;
             stdMat.onBeforeCompile = (shader) => {
               shader.fragmentShader = shader.fragmentShader.replace(
                 "#include <dithering_fragment>",
@@ -646,9 +652,14 @@ export function createWorldAboveClouds(
             const hsl = { h: 0, s: 0, l: 0 };
             stdMat.color.getHSL(hsl);
             if (hsl.h > 0.18 && hsl.h < 0.45) {
-              stdMat.color.setHSL(hsl.h - 0.012, hsl.s * 0.82, Math.min(0.62, hsl.l * 1.12));
+              stdMat.color.setHSL(hsl.h - 0.008, Math.min(1, hsl.s * 1.04), Math.min(0.6, hsl.l * 1.06));
             }
           }
+
+          // Real-world surface detail: meadow variation, rock strata, moss,
+          // stone courses, roof tiles and leaf clumps (shader only, no downloads)
+          const kind = surfaceKindFor(matName, fullPath);
+          if (kind) applySurfaceDetail(stdMat, kind, isLow);
         }
       };
 
@@ -751,6 +762,7 @@ export function createWorldAboveClouds(
     waterUniforms.uTime.value = elapsed;
     cloudUniforms.uTime.value = elapsed;
     cloudSeaUniforms.uTime.value = elapsed;
+    islets.update(elapsed);
 
     // Keep the sky centred on the camera
     skyDome.position.copy(camera.position);
@@ -783,6 +795,7 @@ export function createWorldAboveClouds(
   }
 
   function cleanup() {
+    islets.dispose();
     composer.dispose();
     renderTarget.dispose();
     envRT.dispose();

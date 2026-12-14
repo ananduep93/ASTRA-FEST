@@ -198,13 +198,14 @@ export function WorldCanvas({ onSelectProgram, onLoadingProgress, onModelLoaded 
       camera.lookAt(currentLook);
 
       // Keep the program's building clear of the info card: shift the view to the right on wide
-      // screens (card on the left) and upwards on narrow screens (card at the bottom).
+      // screens (card on the left) and downwards on narrow screens (card at the top).
       const cardShown = p >= 0.03 && sampleCameraTimeline(p).isAtBuilding;
       const vw = container.clientWidth;
       const vh = container.clientHeight;
       const wide = vw >= 640;
+      // The card sits at the top: right of it on wide screens, below it on phones
       const wantX = cardShown && wide ? 0.16 : 0;
-      const wantY = cardShown && !wide ? 0.17 : 0;
+      const wantY = cardShown ? (wide ? -0.05 : -0.16) : 0;
       viewShiftX += (wantX - viewShiftX) * k;
       viewShiftY += (wantY - viewShiftY) * k;
       if (Math.abs(viewShiftX) > 0.0005 || Math.abs(viewShiftY) > 0.0005) {
